@@ -144,28 +144,18 @@
         <h1>Focus Limit Reached</h1>
         <p>You've used up your daily allowance for<br> <span class="domain-name" id="domain-display">this
                 website</span>.</p>
-        <!-- <button id="close-btn">Close Tab</button> -->
+        <div style="display: flex; gap: 16px; justify-content: center; align-items: center;">
+            <div id="snooze-container" style="display: flex; justify-content: center;">
+                <button id="snooze-btn"
+                    style="background-color: var(--panel-bg, #161b22); color: var(--text-main); box-shadow: none; border: 1px solid var(--border-color, #30363d);">
+                    Snooze
+                </button>
+            </div>
+            <button id="close-btn">Close Tab</button>
+        </div>
     </div>
 
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const domain = urlParams.get('domain');
-
-        if (domain) {
-            document.getElementById('domain-display').textContent = domain;
-        }
-
-        document.getElementById('close-btn').addEventListener('click', () => {
-            // Send a message to the background script to close this tab
-            if (typeof browser !== 'undefined' && browser.runtime) {
-                browser.runtime.sendMessage({ action: 'closeTab' });
-            } else if (typeof chrome !== 'undefined' && chrome.runtime) {
-                chrome.runtime.sendMessage({ action: 'closeTab' });
-            } else {
-                window.close();
-            }
-        });
-    </script>
+    <script src="blocked.js"></script>
 </body>
 
 </html>

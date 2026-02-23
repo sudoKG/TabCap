@@ -2,6 +2,7 @@
 
 document.addEventListener('DOMContentLoaded', restoreOptions);
 document.getElementById('add-btn').addEventListener('click', saveOption);
+document.getElementById('save-settings-btn').addEventListener('click', saveSnoozeSettings);
 
 // Ensure correct syntax for iterating options
 function renderLimits(limits) {
@@ -50,9 +51,38 @@ function renderLimits(limits) {
 
 // Restores limits from browser.storage and renders them
 function restoreOptions() {
-    browser.storage.local.get('limits').then(data => {
+    browser.storage.local.get(['limits', 'snoozeDuration', 'snoozeEnabled']).then(data => {
         let limits = data.limits || {};
         renderLimits(limits);
+
+        if (data.snoozeDuration) {
+            document.getElementById('snooze-duration').value = data.snoozeDuration;
+        }
+
+        // Default to true if not explicitly set to false
+        document.getElementById('snooze-enabled').checked = data.snoozeEnabled !== false;
+    });
+}
+
+function saveSnoozeSettings() {
+    const durationInput = parseInt(document.getElementById('snooze-duration').value, 10);
+    const enabledInput = document.getElementById('snooze-enabled').checked;
+
+    if (isNaN(durationInput) || durationInput < 1 || durationInput > 60) {
+        alert("Please enter a valid snooze duration between 1 and 60 minutes.");
+        return;
+    }
+
+    browser.storage.local.set({
+        snoozeDuration: durationInput,
+        snoozeEnabled: enabledInput
+    }).then(() => {
+        const btn = document.getElementById('save-settings-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Saved!`;
+        setTimeout(() => {
+            btn.innerHTML = originalText;
+        }, 2000);
     });
 }
 

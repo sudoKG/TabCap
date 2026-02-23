@@ -3,8 +3,11 @@
 let activeTabId = null;
 let activeTabDomain = null;
 let lastUpdateTime = Date.now();
-const TRACKING_INTERVAL_MS = 10000; // Update every 10 seconds
+const TRACKING_INTERVAL_MS = 1000; // Update every second
 let trackingInterval;
+
+// Track snoozed domains: { 'domain.com': expiryTimestampMs }
+let snoozedDomains = {};
 
 // Helper to get domain from URL
 function getDomain(url) {
@@ -66,6 +69,14 @@ async function updateTime() {
 
         await browser.storage.local.set({ usage });
 
+        // Clean up expired snoozes before checking limits
+        const nowMs = Date.now();
+        for (const [snoozeDom, expiry] of Object.entries(snoozedDomains)) {
+            if (nowMs > expiry) {
+                delete snoozedDomains[snoozeDom];
+            }
+        }
+
         // Check limit
         checkLimit(activeTabDomain, usage[today], data.limits);
 
@@ -76,6 +87,14 @@ async function updateTime() {
 
 function checkLimit(domain, usageToday, limits) {
     if (!limits) return;
+
+    // Bypass if the specific domain or its root wildcard is snoozed
+    if (snoozedDomains[domain]) return;
+    for (const snoozeDom of Object.keys(snoozedDomains)) {
+        if (snoozeDom.startsWith('*.') && (domain === snoozeDom.slice(2) || domain.endsWith('.' + snoozeDom.slice(2)))) {
+            return;
+        }
+    }
 
     // 1. Check exact domain match
     if (limits[domain]) {
@@ -191,16 +210,39 @@ browser.tabs.query({ active: true, currentWindow: true }).then(tabs => {
 });
 
 // Listener for messages from extension pages
-browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+browser.runtime.onMessage.addListener((message, sender) => {
     if (message.action === 'closeTab') {
-        if (sender.tab && sender.tab.id) {
-            browser.tabs.remove(sender.tab.id).catch(err => {
-                console.error("Failed to close tab:", err);
-            });
-        } else if (activeTabId) {
-            browser.tabs.remove(activeTabId).catch(err => {
-                console.error("Failed to close active tab:", err);
-            });
+        let closingTabId = (sender.tab && sender.tab.id) ? sender.tab.id : activeTabId;
+        if (closingTabId) {
+            browser.tabs.remove(closingTabId).catch(err => console.error("Failed to close tab:", err));
         }
+        return Promise.resolve({ success: true });
+    } else if (message.action === 'getSettings') {
+        return browser.storage.local.get('snoozeEnabled').then(data => {
+            return { snoozeEnabled: data.snoozeEnabled !== false };
+        }).catch(err => {
+            return { snoozeEnabled: true };
+        });
+    } else if (message.action === 'snoozeTab') {
+        const domainToSnooze = message.domain;
+        return browser.storage.local.get('snoozeDuration').then(data => {
+            const minutes = data.snoozeDuration || 5; // Default 5 mins
+            const expiry = Date.now() + (minutes * 60 * 1000);
+
+            snoozedDomains[domainToSnooze] = expiry;
+
+            let rootUrl = domainToSnooze.startsWith('*.') ? domainToSnooze.slice(2) : domainToSnooze;
+            let targetUrl = `https://${rootUrl}`;
+
+            // Optional: Backup redirection if the client-side redirect fails
+            const targetTabId = (sender.tab && sender.tab.id) ? sender.tab.id : activeTabId;
+            if (targetTabId) {
+                browser.tabs.update(targetTabId, { url: targetUrl }).catch(() => { });
+            }
+
+            return { success: true, targetUrl: targetUrl };
+        }).catch(err => {
+            return { success: false };
+        });
     }
 });
