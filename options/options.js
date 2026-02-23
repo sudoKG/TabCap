@@ -1,6 +1,14 @@
 // options.js
 
-document.addEventListener('DOMContentLoaded', restoreOptions);
+document.addEventListener('DOMContentLoaded', () => {
+    restoreOptions();
+    const urlParams = new URLSearchParams(window.location.search);
+    const prefillDomain = urlParams.get('domain');
+    if (prefillDomain) {
+        document.getElementById('domain').value = prefillDomain;
+        setTimeout(() => document.getElementById('minutes').focus(), 100);
+    }
+});
 document.getElementById('add-btn').addEventListener('click', saveOption);
 document.getElementById('save-settings-btn').addEventListener('click', saveSnoozeSettings);
 

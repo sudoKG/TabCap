@@ -195,6 +195,24 @@ function displayStats(data, limits, type) {
         // Add gauge only if the domain has a set limit for the day
         if (matchedLimitMs > 0 && type === 'daily') {
             li.insertAdjacentHTML('beforeend', createGauge(percentage));
+        } else if (matchedLimitMs === 0) {
+            const addBtn = document.createElement('button');
+            addBtn.className = 'quick-add-btn';
+            addBtn.innerHTML = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>`;
+            addBtn.title = 'Add Limit';
+            addBtn.addEventListener('click', () => {
+                const optionsUrl = browser.runtime.getURL(`options/options.html?domain=${encodeURIComponent(domain)}`);
+                if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
+                    browser.tabs.create({ url: optionsUrl });
+                } else {
+                    window.open(optionsUrl);
+                }
+            });
+            li.appendChild(addBtn);
         }
 
         statsList.appendChild(li);
