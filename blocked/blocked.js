@@ -2,6 +2,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const domain = urlParams.get('domain');
 // Fallback robust API detector
 const extApi = (typeof browser !== 'undefined') ? browser : ((typeof chrome !== 'undefined') ? chrome : null);
+let currentSnoozeDuration = 5;
 
 if (domain) {
     document.getElementById('domain-display').textContent = domain;
@@ -23,6 +24,10 @@ if (domain) {
             msgPromise.then(response => {
                 if (response && response.snoozeEnabled === false) {
                     document.getElementById('snooze-container').style.display = 'none';
+                }
+                if (response && response.snoozeDuration) {
+                    currentSnoozeDuration = response.snoozeDuration;
+                    document.getElementById('snooze-btn').textContent = `Snooze ${currentSnoozeDuration}m`;
                 }
             }).catch(err => {
                 console.error("Messaging error:", err);
@@ -57,20 +62,20 @@ document.getElementById('snooze-btn').addEventListener('click', () => {
                 } else {
                     btn.disabled = false;
                     btn.style.opacity = "1";
-                    btn.textContent = "Snooze";
+                    btn.textContent = `Snooze ${currentSnoozeDuration}m`;
                     alert("Failed to snooze. Response: " + JSON.stringify(response));
                 }
             }).catch(err => {
                 console.error("Snooze message error:", err);
                 btn.disabled = false;
                 btn.style.opacity = "1";
-                btn.textContent = "Snooze";
+                btn.textContent = `Snooze ${currentSnoozeDuration}m`;
                 alert("Error communicating with background: " + err.message);
             });
         } catch (e) {
             btn.disabled = false;
             btn.style.opacity = "1";
-            btn.textContent = "Snooze";
+            btn.textContent = `Snooze ${currentSnoozeDuration}m`;
             alert("Exception: " + e.message);
         }
     }

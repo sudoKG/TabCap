@@ -218,10 +218,13 @@ browser.runtime.onMessage.addListener((message, sender) => {
         }
         return Promise.resolve({ success: true });
     } else if (message.action === 'getSettings') {
-        return browser.storage.local.get('snoozeEnabled').then(data => {
-            return { snoozeEnabled: data.snoozeEnabled !== false };
+        return browser.storage.local.get(['snoozeEnabled', 'snoozeDuration']).then(data => {
+            return {
+                snoozeEnabled: data.snoozeEnabled !== false,
+                snoozeDuration: data.snoozeDuration || 5
+            };
         }).catch(err => {
-            return { snoozeEnabled: true };
+            return { snoozeEnabled: true, snoozeDuration: 5 };
         });
     } else if (message.action === 'snoozeTab') {
         const domainToSnooze = message.domain;
