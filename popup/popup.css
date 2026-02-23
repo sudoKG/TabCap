@@ -49,7 +49,8 @@ h1 {
     letter-spacing: -0.5px;
 }
 
-#options-btn {
+#options-btn,
+#pause-btn {
     background: none;
     border: none;
     cursor: pointer;
@@ -62,7 +63,8 @@ h1 {
     transition: all 0.2s ease;
 }
 
-#options-btn:hover {
+#options-btn:hover,
+#pause-btn:hover {
     background-color: var(--panel-bg);
     color: var(--accent-purple);
 }

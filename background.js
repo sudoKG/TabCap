@@ -6,6 +6,35 @@ let lastUpdateTime = Date.now();
 const TRACKING_INTERVAL_MS = 1000; // Update every second
 let trackingInterval;
 
+let isPaused = false;
+
+function updateIcon(paused) {
+    const iconObj = paused
+        ? { "48": "/icons/BWicon48.png" }
+        : { "48": "/icons/icon48.png" };
+
+    if (typeof browser !== 'undefined' && browser.browserAction && browser.browserAction.setIcon) {
+        browser.browserAction.setIcon({ path: iconObj }).catch(err => console.error("Error setting icon:", err));
+    } else if (typeof chrome !== 'undefined' && chrome.browserAction && chrome.browserAction.setIcon) {
+        chrome.browserAction.setIcon({ path: iconObj }, () => { });
+    }
+}
+
+// Initialize pause state on load
+if (typeof browser !== 'undefined' && browser.storage) {
+    browser.storage.local.get('isPaused').then(data => {
+        isPaused = !!data.isPaused;
+        updateIcon(isPaused);
+    });
+
+    browser.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes.isPaused !== undefined) {
+            isPaused = changes.isPaused.newValue;
+            updateIcon(isPaused);
+        }
+    });
+}
+
 // Track snoozed domains: { 'domain.com': expiryTimestampMs }
 let snoozedDomains = {};
 
@@ -86,7 +115,7 @@ async function updateTime() {
 }
 
 function checkLimit(domain, usageToday, limits) {
-    if (!limits) return;
+    if (!limits || isPaused) return;
 
     // Bypass if the specific domain or its root wildcard is snoozed
     if (snoozedDomains[domain]) return;

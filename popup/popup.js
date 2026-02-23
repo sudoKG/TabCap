@@ -11,6 +11,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const pauseBtn = document.getElementById('pause-btn');
+
+    // SVG icons
+    const pauseIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>`;
+    const playIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`;
+
+    function updatePauseBtn(isPaused) {
+        if (isPaused) {
+            pauseBtn.innerHTML = playIcon;
+            pauseBtn.title = "Resume Blocking";
+            pauseBtn.style.color = "var(--danger-color)";
+        } else {
+            pauseBtn.innerHTML = pauseIcon;
+            pauseBtn.title = "Pause Blocking";
+            pauseBtn.style.color = "var(--text-muted)";
+        }
+    }
+
+    browser.storage.local.get('isPaused').then(data => {
+        updatePauseBtn(data.isPaused);
+    });
+
+    pauseBtn.addEventListener('click', () => {
+        browser.storage.local.get('isPaused').then(data => {
+            const newState = !data.isPaused;
+            browser.storage.local.set({ isPaused: newState }).then(() => {
+                updatePauseBtn(newState);
+            });
+        });
+    });
+
     const tabBtns = document.querySelectorAll('.tab-btn');
     tabBtns.forEach(btn => {
         btn.addEventListener('click', (e) => {
