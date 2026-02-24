@@ -158,7 +158,9 @@ function displayStats(data, limits, type) {
 
     // Find highest non-limited time if no limits apply to scale gauge reasonably
     let maxTimeMs = 1;
+    let totalTimeMs = 0;
     sortedDomains.forEach(dom => {
+        totalTimeMs += data[dom];
         if (data[dom] > maxTimeMs && !isDomainLimited(dom)) {
             maxTimeMs = data[dom];
         }
@@ -204,6 +206,9 @@ function displayStats(data, limits, type) {
         if (matchedLimitMs > 0 && type === 'daily') {
             percentage = wildcardMatched ? (wildcardTotalMs / matchedLimitMs) * 100 : (timeMs / matchedLimitMs) * 100;
             timeLabel += ` / ${formatTime(matchedLimitMs)}`;
+        } else if (type !== 'daily' && totalTimeMs > 0) {
+            const relPercent = Math.round((timeMs / totalTimeMs) * 100);
+            timeLabel += ` (${relPercent}%)`;
         }
 
         const infoDiv = document.createElement('div');
