@@ -128,3 +128,59 @@ function removeOption(domain) {
         });
     });
 }
+
+// Data Management: Export
+document.getElementById('export-btn').addEventListener('click', () => {
+    browser.storage.local.get(['limits', 'snoozeDuration', 'snoozeEnabled', 'isPaused']).then(data => {
+        const json = JSON.stringify(data, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tabcap_settings_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+
+        setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }, 100);
+    });
+});
+
+// Data Management: Import
+const importBtn = document.getElementById('import-btn');
+const importFile = document.getElementById('import-file');
+
+importBtn.addEventListener('click', () => {
+    importFile.click();
+});
+
+importFile.addEventListener('change', (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const importedData = JSON.parse(e.target.result);
+
+            // Basic validation
+            if (typeof importedData === 'object' && importedData !== null) {
+                browser.storage.local.set(importedData).then(() => {
+                    alert("Settings successfully imported!");
+                    restoreOptions();
+
+                    // Clear the file input so the same file can be selected again if needed
+                    importFile.value = '';
+                });
+            } else {
+                alert("Invalid settings file format.");
+            }
+        } catch (err) {
+            alert("Error reading file: " + err.message);
+        }
+    };
+    reader.readAsText(file);
+});
