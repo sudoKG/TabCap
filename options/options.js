@@ -17,7 +17,7 @@ function renderLimits(limits) {
     const limitsList = document.getElementById('limits-list');
     const noLimitsState = document.getElementById('no-limits');
 
-    limitsList.innerHTML = '';
+    limitsList.replaceChildren();
 
     if (Object.keys(limits).length === 0) {
         limitsList.classList.add('hidden');
@@ -86,10 +86,14 @@ function saveSnoozeSettings() {
         snoozeEnabled: enabledInput
     }).then(() => {
         const btn = document.getElementById('save-settings-btn');
-        const originalText = btn.innerHTML;
-        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Saved!`;
+        const originalNodes = Array.from(btn.childNodes);
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg> Saved!`, 'text/html');
+        btn.replaceChildren(...doc.body.childNodes);
+
         setTimeout(() => {
-            btn.innerHTML = originalText;
+            btn.replaceChildren(...originalNodes);
         }, 2000);
     });
 }

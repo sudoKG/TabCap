@@ -18,12 +18,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const playIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>`;
 
     function updatePauseBtn(isPaused) {
+        const parser = new DOMParser();
         if (isPaused) {
-            pauseBtn.innerHTML = playIcon;
+            const doc = parser.parseFromString(playIcon, 'text/html');
+            pauseBtn.replaceChildren(...doc.body.childNodes);
             pauseBtn.title = "Resume Blocking";
             pauseBtn.style.color = "var(--danger-color)";
         } else {
-            pauseBtn.innerHTML = pauseIcon;
+            const doc = parser.parseFromString(pauseIcon, 'text/html');
+            pauseBtn.replaceChildren(...doc.body.childNodes);
             pauseBtn.title = "Pause Blocking";
             pauseBtn.style.color = "var(--text-muted)";
         }
@@ -128,7 +131,7 @@ function displayStats(data, limits, type) {
     const statsList = document.getElementById('stats-list');
     const noDataMsg = document.getElementById('no-data');
 
-    statsList.innerHTML = ''; // Clear previous
+    statsList.replaceChildren(); // Clear previous
 
     if (Object.keys(data).length === 0) {
         statsList.classList.add('hidden');
@@ -230,15 +233,23 @@ function displayStats(data, limits, type) {
 
         // Add gauge only if the domain has a set limit for the day
         if (matchedLimitMs > 0 && type === 'daily') {
-            li.insertAdjacentHTML('beforeend', createGauge(percentage));
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(createGauge(percentage), 'text/html');
+            while (doc.body.firstChild) {
+                li.appendChild(doc.body.firstChild);
+            }
         } else if (matchedLimitMs === 0) {
             const addBtn = document.createElement('button');
             addBtn.className = 'quick-add-btn';
-            addBtn.innerHTML = `
+
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(`
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19"></line>
                     <line x1="5" y1="12" x2="19" y2="12"></line>
-                </svg>`;
+                </svg>`, 'text/html');
+            addBtn.replaceChildren(...doc.body.childNodes);
+
             addBtn.title = 'Add Limit';
             addBtn.addEventListener('click', () => {
                 const optionsUrl = browser.runtime.getURL(`options/options.html?domain=${encodeURIComponent(domain)}`);
