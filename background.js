@@ -125,6 +125,9 @@ function checkLimit(domain, usageToday, limits) {
         }
     }
 
+    // Get current tab URL to preserve it
+    const currentUrl = activeTabDomain ? `https://${activeTabDomain}` : '';
+
     // 1. Check exact domain match
     if (limits[domain]) {
         const limitMs = limits[domain] * 60 * 1000;
@@ -157,8 +160,16 @@ function checkLimit(domain, usageToday, limits) {
 }
 
 function blockTab(tabId, domain) {
-    const blockedUrl = browser.runtime.getURL(`blocked/blocked.html?domain=${encodeURIComponent(domain)}`);
-    browser.tabs.update(tabId, { url: blockedUrl });
+    // try to get the full URL of the currently active tab to preserve it, fallback to domain if unavailable
+    browser.tabs.get(tabId).then(tab => {
+        const originalUrl = tab.url || `https://${domain}`;
+        const blockedUrl = browser.runtime.getURL(`blocked/blocked.html?domain=${encodeURIComponent(domain)}&originalUrl=${encodeURIComponent(originalUrl)}`);
+        browser.tabs.update(tabId, { url: blockedUrl });
+    }).catch(err => {
+        // Fallback if we can't get the tab details
+        const blockedUrl = browser.runtime.getURL(`blocked/blocked.html?domain=${encodeURIComponent(domain)}`);
+        browser.tabs.update(tabId, { url: blockedUrl });
+    });
 }
 
 
@@ -247,24 +258,42 @@ browser.runtime.onMessage.addListener((message, sender) => {
         }
         return Promise.resolve({ success: true });
     } else if (message.action === 'getSettings') {
-        return browser.storage.local.get(['snoozeEnabled', 'snoozeDuration']).then(data => {
+        const domainOption = message.domain;
+        const today = getTodayString();
+        return browser.storage.local.get(['snoozeEnabled', 'snoozeDuration', 'snoozeStats']).then(data => {
+            let stats = null;
+            if (domainOption && data.snoozeStats && data.snoozeStats[today] && data.snoozeStats[today][domainOption]) {
+                stats = data.snoozeStats[today][domainOption];
+            }
             return {
                 snoozeEnabled: data.snoozeEnabled !== false,
-                snoozeDuration: data.snoozeDuration || 5
+                snoozeDuration: data.snoozeDuration || 5,
+                snoozeStats: stats
             };
         }).catch(err => {
-            return { snoozeEnabled: true, snoozeDuration: 5 };
+            return { snoozeEnabled: true, snoozeDuration: 5, snoozeStats: null };
         });
     } else if (message.action === 'snoozeTab') {
         const domainToSnooze = message.domain;
+        const targetUrl = message.originalUrl || `https://${domainToSnooze.startsWith('*.') ? domainToSnooze.slice(2) : domainToSnooze}`;
+
         return browser.storage.local.get('snoozeDuration').then(data => {
             const minutes = data.snoozeDuration || 5; // Default 5 mins
             const expiry = Date.now() + (minutes * 60 * 1000);
 
             snoozedDomains[domainToSnooze] = expiry;
 
-            let rootUrl = domainToSnooze.startsWith('*.') ? domainToSnooze.slice(2) : domainToSnooze;
-            let targetUrl = `https://${rootUrl}`;
+            const today = getTodayString();
+            browser.storage.local.get('snoozeStats').then(statsData => {
+                let allStats = statsData.snoozeStats || {};
+                if (!allStats[today]) allStats[today] = {};
+                if (!allStats[today][domainToSnooze]) allStats[today][domainToSnooze] = { count: 0, minutes: 0 };
+
+                allStats[today][domainToSnooze].count += 1;
+                allStats[today][domainToSnooze].minutes += minutes;
+
+                browser.storage.local.set({ snoozeStats: allStats });
+            }).catch(e => console.error(e));
 
             // Optional: Backup redirection if the client-side redirect fails
             const targetTabId = (sender.tab && sender.tab.id) ? sender.tab.id : activeTabId;

@@ -128,19 +128,25 @@ function createGauge(percentage) {
 }
 
 function displayStats(data, limits, type) {
-    const statsList = document.getElementById('stats-list');
+    const activeLimitsSection = document.getElementById('active-limits-section');
+    const activeLimitsList = document.getElementById('active-limits-list');
+    const uncappedSitesSection = document.getElementById('uncapped-sites-section');
+    const uncappedSitesList = document.getElementById('uncapped-sites-list');
     const noDataMsg = document.getElementById('no-data');
 
-    statsList.replaceChildren(); // Clear previous
+    activeLimitsList.replaceChildren(); // Clear previous
+    uncappedSitesList.replaceChildren(); // Clear previous
 
     if (Object.keys(data).length === 0) {
-        statsList.classList.add('hidden');
+        activeLimitsSection.classList.add('hidden');
+        uncappedSitesSection.classList.add('hidden');
         noDataMsg.classList.remove('hidden');
         return;
     }
 
-    statsList.classList.remove('hidden');
     noDataMsg.classList.add('hidden');
+    let hasActiveLimits = false;
+    let hasUncapped = false;
 
     // Sort domains by time spent (descending)
     const sortedDomains = Object.keys(data).sort((a, b) => data[b] - data[a]);
@@ -262,6 +268,24 @@ function displayStats(data, limits, type) {
             li.appendChild(addBtn);
         }
 
-        statsList.appendChild(li);
+        if (matchedLimitMs > 0) {
+            hasActiveLimits = true;
+            activeLimitsList.appendChild(li);
+        } else {
+            hasUncapped = true;
+            uncappedSitesList.appendChild(li);
+        }
     });
+
+    if (hasActiveLimits) {
+        activeLimitsSection.classList.remove('hidden');
+    } else {
+        activeLimitsSection.classList.add('hidden');
+    }
+
+    if (hasUncapped) {
+        uncappedSitesSection.classList.remove('hidden');
+    } else {
+        uncappedSitesSection.classList.add('hidden');
+    }
 }

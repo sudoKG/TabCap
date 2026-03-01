@@ -1,5 +1,6 @@
 const urlParams = new URLSearchParams(window.location.search);
 const domain = urlParams.get('domain');
+const originalUrl = urlParams.get('originalUrl');
 // Fallback robust API detector
 const extApi = (typeof browser !== 'undefined') ? browser : ((typeof chrome !== 'undefined') ? chrome : null);
 let currentSnoozeDuration = 5;
@@ -13,11 +14,11 @@ if (domain) {
             let msgPromise;
             if (extApi.runtime.sendMessage.length === 1 || typeof browser !== 'undefined') {
                 // Promise based (Firefox natively or polyfilled)
-                msgPromise = extApi.runtime.sendMessage({ action: 'getSettings' });
+                msgPromise = extApi.runtime.sendMessage({ action: 'getSettings', domain: domain });
             } else {
                 // Callback based (Chrome natively)
                 msgPromise = new Promise(resolve => {
-                    extApi.runtime.sendMessage({ action: 'getSettings' }, resolve);
+                    extApi.runtime.sendMessage({ action: 'getSettings', domain: domain }, resolve);
                 });
             }
 
@@ -28,6 +29,13 @@ if (domain) {
                 if (response && response.snoozeDuration) {
                     currentSnoozeDuration = response.snoozeDuration;
                     document.getElementById('snooze-btn').textContent = `Snooze ${currentSnoozeDuration}m`;
+                }
+                if (response && response.snoozeStats) {
+                    const statsEl = document.getElementById('snooze-stats');
+                    if (statsEl) {
+                        statsEl.textContent = `Snoozed ${response.snoozeStats.count} time${response.snoozeStats.count > 1 ? 's' : ''} (${response.snoozeStats.minutes}m total) today`;
+                        statsEl.style.display = 'block';
+                    }
                 }
             }).catch(err => {
                 console.error("Messaging error:", err);
@@ -49,10 +57,10 @@ document.getElementById('snooze-btn').addEventListener('click', () => {
         try {
             let msgPromise;
             if (extApi.runtime.sendMessage.length === 1 || typeof browser !== 'undefined') {
-                msgPromise = extApi.runtime.sendMessage({ action: 'snoozeTab', domain: domain });
+                msgPromise = extApi.runtime.sendMessage({ action: 'snoozeTab', domain: domain, originalUrl: originalUrl });
             } else {
                 msgPromise = new Promise(resolve => {
-                    extApi.runtime.sendMessage({ action: 'snoozeTab', domain: domain }, resolve);
+                    extApi.runtime.sendMessage({ action: 'snoozeTab', domain: domain, originalUrl: originalUrl }, resolve);
                 });
             }
 
